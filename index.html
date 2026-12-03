@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0;min-height:100vh}[hidden]{display:none!important}</style>
+<title>الآلة الحاسبة العلمية</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+/* Layout: desk calculator on the right, its printed paper tape on the left; stacks on phones. */
+:root{
+  --bg:#dbe3e1; --case:#f6f8f7; --edge:#bfccc8;
+  --lcd:#cedccb; --lcd-ink:#13241b; --lcd-dim:#40554a; --lcd-neg:#9c160d;
+  --key:#ffffff; --key-ink:#17232b; --lip:#b4c2be; --fn:#e2e9e7;
+  --op:#2f4858; --op-ink:#ffffff; --op-lip:#182c38;
+  --eq:#0f6e63; --eq-ink:#ffffff; --eq-lip:#07463d;
+  --clr:#a53026; --clr-ink:#ffffff; --clr-lip:#701c15;
+  --text:#17232b; --muted:#4c5e65; --neg:#b0221a; --focus:#b86e00;
+  --tape:#fffdf3; --tape-ink:#1d2b33; --tape-rule:#d6e2d2; --slot:#2f4048;
+  --ui:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;
+  --num:'IBM Plex Mono',Consolas,'DejaVu Sans Mono',monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161a; --case:#1b2429; --edge:#324048;
+    --lcd:#1e302a; --lcd-ink:#e2f0e6; --lcd-dim:#9fb8aa; --lcd-neg:#ff9788;
+    --key:#2e3a42; --key-ink:#eef3f2; --lip:#0a0e11; --fn:#232e35;
+    --op:#486376; --op-ink:#ffffff; --op-lip:#1f2f3a;
+    --eq:#36a893; --eq-ink:#04201a; --eq-lip:#17594d;
+    --clr:#b94a3f; --clr-ink:#ffffff; --clr-lip:#6a241d;
+    --text:#e7eeed; --muted:#9db0b5; --neg:#ff8f80; --focus:#ffc15c;
+    --tape:#232c2d; --tape-ink:#e5e9df; --tape-rule:#35433d; --slot:#05080a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10161a; --case:#1b2429; --edge:#324048;
+  --lcd:#1e302a; --lcd-ink:#e2f0e6; --lcd-dim:#9fb8aa; --lcd-neg:#ff9788;
+  --key:#2e3a42; --key-ink:#eef3f2; --lip:#0a0e11; --fn:#232e35;
+  --op:#486376; --op-ink:#ffffff; --op-lip:#1f2f3a;
+  --eq:#36a893; --eq-ink:#04201a; --eq-lip:#17594d;
+  --clr:#b94a3f; --clr-ink:#ffffff; --clr-lip:#6a241d;
+  --text:#e7eeed; --muted:#9db0b5; --neg:#ff8f80; --focus:#ffc15c;
+  --tape:#232c2d; --tape-ink:#e5e9df; --tape-rule:#35433d; --slot:#05080a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--ui);font-size:14px;line-height:1.5}
+.app{max-width:780px;margin-inline:auto;padding-block:18px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.app.sci{max-width:1100px}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font-size:22px;margin:0;font-weight:700}
+.top-actions{display:flex;flex-wrap:wrap;gap:10px}
+.seg{display:flex;background:var(--fn);border:1px solid var(--edge);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:7px;padding:5px 16px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--op);color:var(--op-ink);font-weight:700}
+.theme-btn{display:flex;align-items:center;gap:8px;background:var(--case);border:1px solid var(--edge);border-radius:10px;padding:5px 12px}
+.switch{width:34px;height:20px;border-radius:20px;background:var(--lip);position:relative;direction:ltr}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .18s}
+.theme-btn[aria-checked="true"] .switch{background:var(--eq)}
+.theme-btn[aria-checked="true"] .switch::after{transform:translateX(14px)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start}
+.calc{background:var(--case);border:1px solid var(--edge);border-radius:20px;padding:14px;min-width:0}
+
+.lcd{background:var(--lcd);color:var(--lcd-ink);border-radius:12px;padding:10px 14px 12px;border:2px solid var(--edge);direction:ltr;text-align:right;font-family:var(--num);min-width:0}
+.status{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--lcd-dim);min-height:18px}
+.expr{font-size:19px;min-height:30px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;color:var(--lcd-dim)}
+.expr::-webkit-scrollbar{display:none}
+.result{display:block;font-size:42px;font-weight:600;line-height:1.25;min-height:53px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.result.md{font-size:32px}
+.result.sm{font-size:24px}
+.result.preview{font-weight:400;opacity:.8}
+.result.neg{color:var(--lcd-neg)}
+.result.err{font-family:var(--ui);font-size:19px;direction:rtl;font-weight:500;color:var(--lcd-neg)}
+
+.tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:10px 0}
+.tools label{display:flex;align-items:center;gap:8px;color:var(--muted)}
+select{background:var(--key);border:1px solid var(--edge);border-radius:8px;padding:3px 8px}
+.link{background:transparent;border:1px solid var(--edge);border-radius:8px;padding:3px 12px}
+
+.pads{direction:ltr;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.pad{display:grid;gap:8px;align-content:start}
+.basic{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mem{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.scipad{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.app:not(.sci) .scipad{display:none}
+.k{border:0;border-radius:10px;background:var(--key);color:var(--key-ink);box-shadow:0 3px 0 var(--lip);min-height:54px;margin-bottom:3px;font-family:var(--num);font-size:21px;font-weight:500;padding:0 2px}
+.k:active,.k.hit{transform:translateY(2px);box-shadow:0 1px 0 var(--lip)}
+.k.fn{background:var(--fn);font-size:15px;min-height:42px}
+.k.op{background:var(--op);color:var(--op-ink);box-shadow:0 3px 0 var(--op-lip);font-size:25px}
+.k.eq{background:var(--eq);color:var(--eq-ink);box-shadow:0 3px 0 var(--eq-lip);font-size:27px}
+.k.clr{background:var(--clr);color:var(--clr-ink);box-shadow:0 3px 0 var(--clr-lip)}
+.k.on{background:var(--op);color:var(--op-ink);box-shadow:0 3px 0 var(--op-lip)}
+.scipad .k{min-height:42px}
+
+.tape-wrap{min-width:0}
+.slot{height:14px;border-radius:8px;background:var(--slot);position:relative;z-index:1}
+.paper{margin:-7px 10px 0;background:var(--tape);color:var(--tape-ink);padding:18px 12px 8px;position:relative}
+.paper::after{content:"";position:absolute;left:0;right:0;top:100%;height:7px;background:linear-gradient(-45deg,transparent 5px,var(--tape) 0),linear-gradient(45deg,transparent 5px,var(--tape) 0);background-size:10px 14px;background-position:left bottom}
+.paper-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:6px;border-bottom:2px dashed var(--tape-rule)}
+h2{font-size:15px;margin:0}
+.list{list-style:none;margin:0;padding:0;max-height:430px;min-height:200px;overflow-y:auto;direction:ltr}
+.list li{border-bottom:1px solid var(--tape-rule);padding:6px 0;text-align:right;font-family:var(--num);font-variant-numeric:tabular-nums}
+.list button{display:block;width:100%;background:transparent;border:0;text-align:right;padding:0 2px;font-family:var(--num);overflow-wrap:anywhere}
+.list .e{font-size:13px;opacity:.75}
+.list .r{font-size:18px;font-weight:600}
+.list .r.neg{color:var(--neg)}
+.list li.empty{direction:rtl;text-align:center;font-family:var(--ui);border:0;padding:46px 8px;opacity:.75}
+.tape-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px}
+.tape-actions .link{border-color:var(--tape-rule)}
+
+.help{margin:22px 0 0;color:var(--muted);font-size:13px;max-width:70ch}
+.help p{margin:0 0 4px}
+kbd{font-family:var(--num);direction:ltr;unicode-bidi:isolate}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@media (min-width:980px){
+  .app.sci .pads{grid-template-columns:minmax(0,5fr) minmax(0,4fr)}
+  .app.sci .scipad .k{min-height:54px}
+  .app.sci .scipad{gap:8px;grid-template-rows:repeat(5,1fr)}
+}
+@media (max-width:719px){
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .list{max-height:300px;min-height:120px}
+  .list li.empty{padding:26px 8px}
+}
+@media (max-width:420px){
+  .calc{padding:10px}
+  .pad{gap:6px}
+  .k{min-height:50px}
+  .k.fn,.scipad .k{min-height:38px;font-size:14px}
+  .result{font-size:36px}
+  .result.md{font-size:28px}
+  .result.sm{font-size:21px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="app" id="app" dir="rtl" lang="ar">
+  <header class="top">
+    <h1>الآلة الحاسبة العلمية</h1>
+    <div class="top-actions">
+      <div class="seg" role="group" aria-label="نوع الآلة">
+        <button type="button" data-mode="basic">أساسية</button>
+        <button type="button" data-mode="sci">علمية</button>
+      </div>
+      <button type="button" class="theme-btn" id="theme" role="switch" aria-checked="false"><span>الوضع الداكن</span><span class="switch" aria-hidden="true"></span></button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="calc" aria-label="الآلة الحاسبة">
+      <div class="lcd">
+        <div class="status"><span id="angleTag">DEG</span><span id="memTag"></span></div>
+        <div class="expr" id="expr" aria-label="العملية"></div>
+        <output class="result" id="result" aria-live="polite">0</output>
+      </div>
+      <div class="tools">
+        <label for="places">الخانات العشرية
+          <select id="places">
+            <option value="auto">تلقائي</option>
+            <option value="0">0</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+          </select>
+        </label>
+        <button type="button" class="link" id="copyResult">نسخ الناتج</button>
+      </div>
+      <div class="pads">
+        <div class="pad scipad" id="sciPad" aria-label="الدوال العلمية"></div>
+        <div class="pad basic" id="basicPad" aria-label="الأرقام والعمليات"></div>
+      </div>
+    </section>
+
+    <aside class="tape-wrap" aria-label="شريط العمليات">
+      <div class="slot" aria-hidden="true"></div>
+      <div class="paper">
+        <div class="paper-head"><h2>شريط العمليات</h2></div>
+        <ol class="list" id="list"></ol>
+        <div class="tape-actions">
+          <button type="button" class="link" id="copyTape">نسخ للإكسل</button>
+          <button type="button" class="link" id="clearTape">مسح الشريط</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="help">
+    <p>لوحة المفاتيح: الأرقام والعمليات، <kbd>Enter</kbd> للناتج، <kbd>Backspace</kbd> لحذف آخر إدخال، <kbd>Esc</kbd> للمسح.</p>
+    <p>النسبة المئوية: <kbd>200 + 14% = 228</kbd>. لصق عمود أرقام من إكسل يجمعها.</p>
+    <p>في الشريط: اضغط على الناتج لاستخدامه، أو على العملية لتعديلها.</p>
+  </div>
+  <div class="sr" role="status" id="say"></div>
+</div>
+
+<script id="engine">
+const Calc = (() => {
+  class CalcError extends Error {}
+  const fail = m => { throw new CalcError(m); };
+
+  /* Decimal-exact add/multiply, so 0.1 + 0.2 is 0.3 */
+  function dec(x){
+    const m = String(x).match(/^(-?)(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/);
+    const frac = m[3] || '';
+    let n = BigInt(m[2] + frac);
+    if (m[1]) n = -n;
+    return { n, s: frac.length - Number(m[4] || 0) };
+  }
+  const fromDec = (n, s) => Number(n.toString() + 'e' + (-s));
+  const finite = v => {
+    if (Number.isNaN(v)) fail('العملية غير معرّفة');
+    if (!Number.isFinite(v)) fail('الناتج أكبر من حدود الآلة');
+    return v === 0 ? 0 : v;
+  };
+  function align(a, b){
+    const A = dec(a), B = dec(b), s = Math.max(A.s, B.s);
+    return [A.n * 10n ** BigInt(s - A.s), B.n * 10n ** BigInt(s - B.s), s];
+  }
+  function add(a, b){
+    finite(a); finite(b);
+    const [x, y, s] = align(a, b);
+    const v = fromDec(x + y, s);
+    // leftovers such as 1/3*3 - 1 are zero
+    return Math.abs(v) <= 4e-16 * Math.max(Math.abs(a), Math.abs(b)) ? 0 : finite(v);
+  }
+  const sub = (a, b) => add(a, -b);
+  function mul(a, b){
+    finite(a); finite(b);
+    const A = dec(a), B = dec(b);
+    return finite(fromDec(A.n * B.n, A.s + B.s));
+  }
+  function div(a, b){
+    if (b === 0) fail('لا يمكن القسمة على صفر');
+    return finite(a / b);
+  }
+  function mod(a, b){            // same sign rule as Excel MOD
+    if (b === 0) fail('لا يمكن القسمة على صفر');
+    const [x, y, s] = align(a, b);
+    return finite(fromDec(((x % y) + y) % y, s));
+  }
+  function pow(a, b){
+    if (a === 0 && b < 0) fail('لا يمكن القسمة على صفر');
+    if (b === 2) return mul(a, a);
+    if (a < 0 && !Number.isInteger(b)) fail('أس كسري لعدد سالب غير معرّف');
+    return finite(Math.pow(a, b));
+  }
+  const natural = n => Number.isInteger(n) && n >= 0;
+  function factorial(n){
+    if (!natural(n) || n > 170) fail('المضروب للأعداد الصحيحة من 0 إلى 170');
+    let r = 1;
+    for (let i = 2; i <= n; i++) r *= i;
+    return r;
+  }
+  function choose(n, r, ordered){
+    if (!natural(n) || !natural(r) || r > n) fail('يلزم عددان صحيحان و r لا يزيد عن n');
+    const k = ordered ? r : Math.min(r, n - r);
+    let v = 1;
+    for (let i = 1; i <= k && Number.isFinite(v); i++) v = ordered ? v * (n - i + 1) : v * (n - k + i) / i;
+    return finite(v < 1e15 ? Math.round(v) : v);
+  }
+
+  function apply(name, x, deg){
+    const toRad = v => deg ? (v % 360) * Math.PI / 180 : v;
+    const fromRad = v => deg ? v * 180 / Math.PI : v;
+    switch (name){
+      case 'sin': case 'cos': case 'tan': {
+        const a = toRad(x);
+        const snap = v => Math.abs(a) >= 1 && Math.abs(v) < 1e-15 ? 0 : v;
+        const s = snap(Math.sin(a)), c = snap(Math.cos(a));
+        if (name === 'sin') return s;
+        if (name === 'cos') return c;
+        if (c === 0) fail('الظل غير معرّف عند هذه الزاوية');
+        return s === 0 ? 0 : finite(Math.tan(a));
+      }
+      case 'asin': case 'acos':
+        if (x < -1 || x > 1) fail('القيمة يجب أن تكون بين −1 و 1');
+        return fromRad(Math[name](x));
+      case 'atan': return fromRad(Math.atan(x));
+      case 'sinh': case 'cosh': case 'tanh': case 'asinh': return finite(Math[name](x));
+      case 'acosh':
+        if (x < 1) fail('القيمة يجب ألا تقل عن 1');
+        return Math.acosh(x);
+      case 'atanh':
+        if (x <= -1 || x >= 1) fail('القيمة يجب أن تكون بين −1 و 1');
+        return Math.atanh(x);
+      case 'ln': case 'log':
+        if (x <= 0) fail('اللوغاريتم يحتاج عددًا أكبر من صفر');
+        return name === 'ln' ? Math.log(x) : Math.log10(x);
+      case '√':
+        if (x < 0) fail('لا يوجد جذر تربيعي حقيقي لعدد سالب');
+        return Math.sqrt(x);
+      case '∛': return Math.cbrt(x);
+      case 'abs': return Math.abs(x);
+    }
+    fail('دالة غير معروفة');
+  }
+
+  const isDigit = t => /^[0-9.]$/.test(t);
+  const isFn = t => t.length > 1 && t.endsWith('(');
+
+  /* Join digit keys into numbers */
+  function lex(tokens){
+    const out = [];
+    for (let i = 0; i < tokens.length; i++){
+      const t = tokens[i];
+      if (isDigit(t)){
+        let s = '';
+        while (i < tokens.length && isDigit(tokens[i])) s += tokens[i++];
+        if (tokens[i] === 'E'){
+          s += 'e'; i++;
+          if (tokens[i] === 'neg'){ s += '-'; i++; }
+          while (i < tokens.length && isDigit(tokens[i])) s += tokens[i++];
+        }
+        i--;
+        const v = Number(s);
+        if (Number.isNaN(v)) fail('أكمل العملية أولًا');
+        out.push({ num: finite(v) });
+      } else if (t[0] === '#') out.push({ num: Number(t.slice(1)) });
+      else out.push({ k: t });
+    }
+    return out;
+  }
+
+  function evaluate(tokens, { deg = true, ans = 0 } = {}){
+    const u = lex(tokens);
+    let p = 0;
+    const key = () => u[p] && u[p].k;
+    const startsValue = () => u[p] && (u[p].num !== undefined || ['π','e','Ans','('].includes(u[p].k) || (u[p].k && isFn(u[p].k)));
+    const val = (v, pct = false) => ({ v, pct });
+
+    function expr(){
+      let a = term();
+      while (key() === '+' || key() === '−'){
+        const op = u[p++].k, b = term();
+        const amount = b.pct ? mul(a.v, b.v) : b.v;   // 200 + 10% = 220
+        a = val(op === '+' ? add(a.v, amount) : sub(a.v, amount));
+      }
+      return a;
+    }
+    function term(){
+      let a = comb();
+      for (;;){
+        const k = key();
+        if (k === '×' || k === '÷' || k === 'mod'){
+          p++;
+          const b = comb();
+          a = val((k === '×' ? mul : k === '÷' ? div : mod)(a.v, b.v));
+        } else if (startsValue()) a = val(mul(a.v, comb().v));
+        else return a;
+      }
+    }
+    function comb(){
+      let a = unary();
+      while (key() === 'C' || key() === 'P'){
+        const ordered = u[p++].k === 'P';
+        a = val(choose(a.v, unary().v, ordered));
+      }
+      return a;
+    }
+    function unary(){
+      if (key() === 'neg' || key() === '−'){ p++; const a = unary(); return val(a.v === 0 ? 0 : -a.v, a.pct); }
+      return power();
+    }
+    function power(){
+      const a = postfix();
+      if (key() !== '^') return a;
+      p++;
+      return val(pow(a.v, unary().v));
+    }
+    function postfix(){
+      let a = primary();
+      for (;;){
+        const k = key();
+        if (k === '%') a = val(a.v / 100, true);
+        else if (k === '!') a = val(factorial(a.v));
+        else if (k === '²') a = val(mul(a.v, a.v));
+        else if (k === '³') a = val(pow(a.v, 3));
+        else if (k === '⁻¹') a = val(div(1, a.v));
+        else return a;
+        p++;
+      }
+    }
+    function group(){
+      const a = expr();
+      if (key() === ')') p++;           // unclosed brackets close themselves at the end
+      else if (p < u.length) fail('راجع الأقواس');
+      return a.v;
+    }
+    function primary(){
+      const t = u[p++];
+      if (!t) fail('أكمل العملية أولًا');
+      if (t.num !== undefined) return val(t.num);
+      if (t.k === 'π') return val(Math.PI);
+      if (t.k === 'e') return val(Math.E);
+      if (t.k === 'Ans') return val(ans);
+      if (t.k === '(') return val(group());
+      if (isFn(t.k)) return val(finite(apply(t.k.slice(0, -1), group(), deg)));
+      fail('أكمل العملية أولًا');
+    }
+
+    const result = expr();
+    if (p < u.length) fail('راجع العملية والأقواس');
+    return finite(result.v);
+  }
+
+  /* Plain decimal string; places = null means automatic. Rounds half away from zero. */
+  function plain(x, places = null){
+    const size = Math.abs(x);
+    if (size >= 1e15 || (places === null && size !== 0 && size < 1e-9))
+      return Number(x.toPrecision(10)).toExponential().replace('e', 'E');
+    let { n, s } = dec(x.toPrecision(15));
+    const negative = n < 0n;
+    if (negative) n = -n;
+    if (places !== null){
+      if (s > places){
+        const d = 10n ** BigInt(s - places);
+        n = n / d + ((n % d) * 2n >= d ? 1n : 0n);
+      } else n *= 10n ** BigInt(places - s);
+      s = places;
+    } else {
+      while (s > 0 && n % 10n === 0n){ n /= 10n; s--; }
+      if (s < 0){ n *= 10n ** BigInt(-s); s = 0; }
+    }
+    let str = n.toString().padStart(s + 1, '0');
+    if (s > 0) str = str.slice(0, -s) + '.' + str.slice(-s);
+    return (negative && n !== 0n ? '-' : '') + str;
+  }
+  function format(x, places = null){
+    const [head, ...tail] = plain(x, places).split('E');
+    const [int, frac] = head.split('.');
+    let out = int.replace('-', '−').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    if (frac !== undefined) out += '.' + frac;
+    return tail.length ? out + 'E' + tail[0].replace('-', '−') : out;
+  }
+
+  /* ---- what each key does to the expression ---- */
+  const BINARY = ['+','−','×','÷','^','mod','C','P'];
+  const POSTFIX = ['%','!','²','³','⁻¹'];
+  const endsValue = t => t !== undefined && (isDigit(t) || t[0] === '#' || [')','π','e','Ans', ...POSTFIX].includes(t));
+  function numberStart(tokens){
+    let i = tokens.length;
+    while (i > 0 && (isDigit(tokens[i-1]) || tokens[i-1] === 'E' || (tokens[i-1] === 'neg' && tokens[i-2] === 'E'))) i--;
+    return i;
+  }
+  function push(tokens, t){
+    const out = tokens.slice();
+    const last = out[out.length - 1];
+    const run = out.slice(numberStart(out));
+    if (isDigit(t)){
+      if (t === '.'){
+        if (run.includes('.') || run.includes('E')) return out;
+        if (!run.length){
+          if (endsValue(last)) out.push('×');
+          out.push('0');
+        }
+      } else if (run.length === 1 && run[0] === '0') out.pop();
+      else if (!run.length && endsValue(last)) out.push('×');
+      out.push(t);
+    } else if (t === 'E'){
+      if (run.length && !run.includes('E') && isDigit(last)) out.push(t);
+    } else if (BINARY.includes(t)){
+      if (last === 'E'){ if (t === '−') out.push('neg'); return out; }
+      if (t === '−' && (last === undefined || last === '(' || ['×','÷','^','mod'].includes(last) || isFn(last))){ out.push('neg'); return out; }
+      while (out.length && (out[out.length-1] === 'neg' || BINARY.includes(out[out.length-1]))) out.pop();
+      const now = out[out.length - 1];
+      if (now === undefined) out.push('0', t);
+      else if (endsValue(now)) out.push(t);
+      else return tokens.slice();
+    } else if (POSTFIX.includes(t)){
+      if (endsValue(last)) out.push(t);
+    } else if (t === ')'){
+      const open = out.filter(x => x === '(' || isFn(x)).length - out.filter(x => x === ')').length;
+      if (open > 0 && endsValue(last)) out.push(t);
+    } else {
+      if ((t === 'Ans' || t[0] === '#') && endsValue(last)) out.push('×');
+      out.push(t);
+    }
+    return out;
+  }
+  function negate(tokens){
+    const out = tokens.slice();
+    let i = out.length;
+    while (i > 0 && POSTFIX.includes(out[i - 1])) i--;     // sign goes before the number, not before ² or %
+    const last = out[i - 1];
+    if (last === ')'){
+      let depth = 0;
+      while (i > 0){
+        const t = out[--i];
+        if (t === ')') depth++;
+        else if (t === '(' || isFn(t)){ if (--depth === 0) break; }
+      }
+    } else if (last !== undefined && isDigit(last)) i = numberStart(out.slice(0, i));
+    else if (endsValue(last)) i--;
+    else { last === 'neg' ? out.pop() : out.push('neg'); return out; }
+    out[i - 1] === 'neg' ? out.splice(i - 1, 1) : out.splice(i, 0, 'neg');
+    return out;
+  }
+
+  function show(tokens){
+    let out = '', digits = '';
+    const flush = () => {
+      if (!digits) return;
+      const [int, ...rest] = digits.split('.');
+      out += int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (rest.length ? '.' + rest[0] : '');
+      digits = '';
+    };
+    for (const t of tokens){
+      if (isDigit(t)){ digits += t; continue; }
+      flush();
+      if (t === 'neg') out += '−';
+      else if (t[0] === '#'){ const v = Number(t.slice(1)); out += v < 0 ? '(' + format(v) + ')' : format(v); }
+      else if (t === 'C' || t === 'P') out += ' ' + t + ' ';
+      else if (BINARY.includes(t) && t !== '^') out += ' ' + t + ' ';
+      else out += t;
+    }
+    flush();
+    return out;
+  }
+
+  /* Pasted text to keys. A column (or row) of numbers from Excel becomes a sum. */
+  function fromText(text){
+    let s = text.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/[,٬‎‏]/g, '');
+    const cells = s.split(/[\r\n\t]+/).map(c => c.trim()).filter(Boolean);
+    if (cells.length > 1){
+      const nums = cells.map(c => c.replace(/\s/g, '').replace(/^\((\d*\.?\d+)\)$/, '-$1').replace(/^−/, '-'));
+      if (!nums.every(c => /^-?\d*\.?\d+$/.test(c))) return null;
+      s = nums.join('+');
+    }
+    s = s.replace(/\s/g, '').replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−').replace(/=$/, '');
+    if (!s || s.length > 4000 || !/^[0-9.+−×÷^%()!]+$/.test(s)) return null;
+    return [...s];
+  }
+
+  return { CalcError, evaluate, plain, format, push, negate, show, fromText, add, sub, isDigit, isFn };
+})();
+if (typeof module !== 'undefined') module.exports = Calc;
+</script>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const root = document.documentElement;
+  const store = {
+    get(k, fallback){ try { const v = localStorage.getItem('calc.' + k); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
+    set(k, v){ try { localStorage.setItem('calc.' + k, JSON.stringify(v)); } catch {} }
+  };
+
+  const state = {
+    tokens: [], done: false, value: 0, error: '',
+    ans: store.get('ans', 0), memory: store.get('memory', 0),
+    deg: store.get('deg', true), inv: false, hyp: false,
+    places: store.get('places', 'auto'), mode: store.get('mode', 'sci'),
+    history: store.get('history', [])
+  };
+  if (!Array.isArray(state.history)) state.history = [];
+  const places = () => state.places === 'auto' ? null : Number(state.places);
+
+  /* keys: [label, action, class, accessible name] */
+  const basic = [
+    ['AC','clear','clr','مسح الكل'], ['⌫','back','','حذف آخر إدخال'], ['%','%','','نسبة مئوية'], ['÷','÷','op','قسمة'],
+    ['7','7'], ['8','8'], ['9','9'], ['×','×','op','ضرب'],
+    ['4','4'], ['5','5'], ['6','6'], ['−','−','op','طرح'],
+    ['1','1'], ['2','2'], ['3','3'], ['+','+','op','جمع'],
+    ['±','sign','','تغيير الإشارة'], ['0','0'], ['.','.','','فاصلة عشرية'], ['=','equals','eq','الناتج']
+  ];
+  const memoryKeys = [
+    ['MC','mc','fn','مسح الذاكرة'], ['MR','mr','fn','استدعاء الذاكرة'], ['M+','mplus','fn','إضافة للذاكرة'], ['M−','mminus','fn','طرح من الذاكرة'],
+    ['(','(','fn','قوس مفتوح'], [')',')','fn','قوس مغلق']
+  ];
+  const scientific = [
+    ['inv','inv','fn','الدوال العكسية'], ['DEG','angle','fn','وحدة الزاوية'], ['sin','trig:sin','fn'], ['cos','trig:cos','fn'], ['tan','trig:tan','fn'],
+    ['x²','²','fn','تربيع'], ['xʸ','^','fn','أس'], ['ln','ln(','fn'], ['log','log(','fn'], ['√','√(','fn','جذر تربيعي'],
+    ['x³','³','fn','تكعيب'], ['1/x','⁻¹','fn','مقلوب'], ['eˣ','exp','fn'], ['10ˣ','ten','fn'], ['∛','∛(','fn','جذر تكعيبي'],
+    ['n!','!','fn','مضروب'], ['|x|','abs(','fn','القيمة المطلقة'], ['π','π','fn'], ['e','e','fn'], ['EXP','E','fn','أس العشرة'],
+    ['nCr','C','fn','توافيق'], ['nPr','P','fn','تباديل'], ['mod','mod','fn','باقي القسمة'], ['Ans','Ans','fn','آخر ناتج'], ['hyp','hyp','fn','الدوال الزائدية']
+  ];
+  function makeKey([label, action, cls = '', name]){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'k ' + cls;
+    b.textContent = label;
+    b.dataset.a = action;
+    if (name){ b.setAttribute('aria-label', name); b.title = name; }
+    return b;
+  }
+  const mem = document.createElement('div');
+  mem.className = 'mem';
+  memoryKeys.forEach(k => mem.append(makeKey(k)));
+  $('basicPad').append(mem);
+  basic.forEach(k => $('basicPad').append(makeKey(k)));
+  scientific.forEach(k => $('sciPad').append(makeKey(k)));
+
+  const trigName = base => (state.inv ? 'a' : '') + base + (state.hyp ? 'h' : '');
+
+  function render(){
+    const result = $('result');
+    $('expr').textContent = Calc.show(state.tokens) + (state.done ? ' =' : '');
+    $('expr').scrollLeft = $('expr').scrollWidth;
+    let text = '0', value = 0, preview = false;
+    if (state.error) text = state.error;
+    else if (state.done){ value = state.value; text = Calc.format(value, places()); }
+    else if (state.tokens.length){
+      try {
+        value = Calc.evaluate(state.tokens, state);
+        text = Calc.format(value, places());
+        preview = true;
+      } catch (e){
+        if (!(e instanceof Calc.CalcError)) throw e;
+        text = '…'; preview = true;
+      }
+    } else text = Calc.format(0, places());
+    result.textContent = text;
+    result.className = 'result' +
+      (state.error ? ' err' : (text.length > 22 ? ' sm' : text.length > 14 ? ' md' : '') + (preview ? ' preview' : '') + (value < 0 && text.startsWith('−') ? ' neg' : ''));
+    $('angleTag').textContent = state.deg ? 'DEG' : 'RAD';
+    $('memTag').textContent = state.memory ? 'M = ' + Calc.format(state.memory, places()) : '';
+    $('sciPad').querySelectorAll('.k').forEach(b => {
+      const a = b.dataset.a;
+      if (a === 'angle') b.textContent = state.deg ? 'DEG' : 'RAD';
+      if (a === 'inv' || a === 'hyp'){ b.classList.toggle('on', state[a]); b.setAttribute('aria-pressed', state[a]); }
+      if (a.startsWith('trig:')) b.textContent = trigName(a.slice(5)).replace(/^a(sin|cos|tan)(h?)$/, '$1$2⁻¹');
+    });
+  }
+
+  function renderTape(){
+    const list = $('list');
+    list.textContent = '';
+    if (!state.history.length){
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = 'اضغط = وستُطبع كل عملية هنا';
+      list.append(li);
+    }
+    state.history.forEach((h, i) => {
+      const li = document.createElement('li');
+      const e = document.createElement('button');
+      e.type = 'button'; e.className = 'e'; e.textContent = Calc.show(h.tokens);
+      e.dataset.edit = i; e.title = 'تعديل العملية';
+      const r = document.createElement('button');
+      r.type = 'button'; r.className = 'r' + (h.value < 0 ? ' neg' : ''); r.textContent = '= ' + Calc.format(h.value, places());
+      r.dataset.use = i; r.title = 'استخدام الناتج';
+      li.append(e, r);
+      list.append(li);
+    });
+    list.scrollTop = list.scrollHeight;
+    $('copyTape').disabled = $('clearTape').disabled = !state.history.length;
+  }
+
+  function begin(next){          // after "=", operators continue from the result
+    state.error = '';
+    if (state.done){
+      const continues = ['+','−','×','÷','^','mod','C','P','%','!','²','³','⁻¹'].includes(next);
+      state.tokens = continues ? ['#' + state.value] : [];
+      state.done = false;
+    }
+  }
+  function type(t){
+    begin(t);
+    if (state.tokens.length < 4000) state.tokens = Calc.push(state.tokens, t);
+  }
+
+  function equals(){
+    if (state.done) return true;
+    if (!state.tokens.length) return false;
+    try {
+      const value = Calc.evaluate(state.tokens, state);
+      const tokens = state.tokens.map(t => t === 'Ans' ? '#' + state.ans : t);
+      let open = tokens.filter(t => t === '(' || Calc.isFn(t)).length - tokens.filter(t => t === ')').length;
+      while (open-- > 0) tokens.push(')');
+      state.tokens = tokens;
+      state.value = state.ans = value;
+      state.done = true; state.error = '';
+      state.history.push({ tokens, value });
+      state.history = state.history.slice(-100);
+      store.set('history', state.history);
+      store.set('ans', state.ans);
+      renderTape();
+      return true;
+    } catch (e){
+      if (!(e instanceof Calc.CalcError)) throw e;
+      state.error = e.message;
+      return false;
+    }
+  }
+
+  function act(a){
+    if (a === 'clear'){ state.tokens = []; state.done = false; state.error = ''; }
+    else if (a === 'back'){
+      state.error = '';
+      if (state.done){ state.tokens = []; state.done = false; }
+      else state.tokens = state.tokens.slice(0, -1);
+    }
+    else if (a === 'equals') equals();
+    else if (a === 'sign'){
+      state.error = '';
+      if (state.done){ state.tokens = ['#' + (state.value === 0 ? 0 : -state.value)]; state.done = false; }
+      else state.tokens = Calc.negate(state.tokens);
+    }
+    else if (a === 'mc') state.memory = 0;
+    else if (a === 'mr') type('#' + state.memory);
+    else if (a === 'mplus' || a === 'mminus'){
+      if (equals()){
+        try { state.memory = (a === 'mplus' ? Calc.add : Calc.sub)(state.memory, state.value); }
+        catch (e){ state.error = e.message; }
+      }
+    }
+    else if (a === 'angle'){ state.deg = !state.deg; store.set('deg', state.deg); state.done = false; state.error = ''; }
+    else if (a === 'inv' || a === 'hyp') state[a] = !state[a];
+    else if (a.startsWith('trig:')){ type(trigName(a.slice(5)) + '('); state.inv = state.hyp = false; }
+    else if (a === 'exp'){ type('e'); type('^'); type('('); }
+    else if (a === 'ten'){
+      begin('1');
+      if (Calc.isDigit(state.tokens.at(-1))) type('×');
+      type('1'); type('0'); type('^'); type('(');
+    }
+    else type(a);
+    store.set('memory', state.memory);
+    render();
+  }
+
+  document.querySelector('.pads').addEventListener('mousedown', e => e.preventDefault()); // keep Enter meaning "="
+  document.querySelector('.pads').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) act(b.dataset.a);
+  });
+
+  const keyMap = { Enter:'equals', '=':'equals', Backspace:'back', Escape:'clear', Delete:'clear', '*':'×', '/':'÷', '-':'−', '−':'−', ',':'.', '٫':'.' };
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('select')) return;
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('button')) return;
+    let a = keyMap[e.key] || e.key;
+    const arabic = '٠١٢٣٤٥٦٧٨٩'.indexOf(e.key);
+    if (e.key.length === 1 && arabic >= 0) a = String(arabic);
+    if (!['equals','back','clear'].includes(a) && !/^[0-9.+−×÷^%()!]$/.test(a)) return;
+    e.preventDefault();
+    act(a);
+    const key = document.querySelector(`.pads [data-a="${a}"]`);
+    if (key){ key.classList.add('hit'); setTimeout(() => key.classList.remove('hit'), 110); }
+  });
+
+  document.addEventListener('paste', e => {
+    const keys = Calc.fromText(e.clipboardData.getData('text'));
+    e.preventDefault();
+    if (!keys){ state.error = 'النص الملصوق ليس أرقامًا أو عملية حسابية'; render(); return; }
+    begin(keys[0]);
+    keys.forEach(type);
+    render();
+  });
+
+  $('list').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.use !== undefined) type('#' + state.history[b.dataset.use].value);
+    else { state.tokens = state.history[b.dataset.edit].tokens.slice(); state.done = false; state.error = ''; }
+    render();
+  });
+
+  function flash(button, message){
+    const original = button.dataset.label || (button.dataset.label = button.textContent);
+    button.textContent = message;
+    $('say').textContent = message;
+    clearTimeout(button.timer);
+    button.timer = setTimeout(() => button.textContent = original, 1600);
+  }
+  function copy(text, button){
+    const fallback = () => {
+      const area = document.createElement('textarea');
+      area.value = text;
+      document.body.append(area);
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch {}
+      area.remove();
+      flash(button, ok ? 'تم النسخ' : 'تعذّر النسخ');
+    };
+    if (!navigator.clipboard) return fallback();
+    navigator.clipboard.writeText(text).then(() => flash(button, 'تم النسخ'), fallback);
+  }
+  $('copyResult').addEventListener('click', e => {
+    let value = state.done ? state.value : 0;
+    if (!state.done && state.tokens.length){
+      try { value = Calc.evaluate(state.tokens, state); }
+      catch { return flash(e.target, 'أكمل العملية أولًا'); }
+    }
+    copy(Calc.plain(value, places()), e.target);
+  });
+  $('copyTape').addEventListener('click', e => {
+    copy(state.history.map(h => Calc.show(h.tokens) + '\t' + Calc.plain(h.value, places())).join('\n'), e.target);
+  });
+
+  let armed = null;
+  $('clearTape').addEventListener('click', e => {
+    const b = e.target;
+    if (!armed){
+      b.textContent = 'اضغط مرة أخرى للمسح';
+      armed = setTimeout(() => { armed = null; b.textContent = 'مسح الشريط'; }, 2500);
+      return;
+    }
+    clearTimeout(armed); armed = null;
+    b.textContent = 'مسح الشريط';
+    state.history = [];
+    store.set('history', []);
+    renderTape();
+  });
+
+  $('places').value = state.places;
+  if ($('places').value !== state.places) $('places').value = state.places = 'auto';
+  $('places').addEventListener('change', e => {
+    state.places = e.target.value;
+    store.set('places', state.places);
+    render(); renderTape();
+  });
+
+  function setMode(mode){
+    state.mode = mode === 'basic' ? 'basic' : 'sci';
+    $('app').classList.toggle('sci', state.mode === 'sci');
+    document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode));
+    store.set('mode', state.mode);
+  }
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : systemDark.matches;
+  const syncTheme = () => $('theme').setAttribute('aria-checked', isDark());
+  const saved = store.get('theme', null);
+  if (saved === 'dark' || saved === 'light') root.dataset.theme = saved;
+  $('theme').addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark';
+    store.set('theme', root.dataset.theme);
+    syncTheme();
+  });
+  new MutationObserver(syncTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  systemDark.addEventListener('change', syncTheme);
+
+  syncTheme();
+  setMode(state.mode);
+  render();
+  renderTape();
+})();
+</script>
+</body>
+</html>
